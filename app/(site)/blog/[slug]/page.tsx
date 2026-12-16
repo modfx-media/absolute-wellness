@@ -7,7 +7,7 @@ import Reveal from "@/components/home/Reveal";
 import { DotPattern } from "@/components/home/decor";
 import { Icons } from "@/components/home/ui";
 import { SITE_URL, buildPageGraph } from "@/lib/site-schema";
-import { type BlogBlock, type BlogPost, formatDate, getRelatedPosts } from "@/lib/blog";
+import { type BlogBlock, type BlogPost, getRelatedPosts } from "@/lib/blog";
 import { BLOG_IS_PUBLIC } from "@/lib/blog-visibility";
 import { linkifyRichText } from "@/lib/linkify-rich-text";
 import { coverAbsoluteUrl, getPublishedSitePost, getPublishedSitePosts } from "@/lib/ranked/to-site-post";
@@ -370,10 +370,6 @@ export default async function BlogPostPage({ params }: { params: Params }) {
               </div>
               <span aria-hidden className="hidden h-8 w-px bg-white/20 sm:block" />
               <div className="flex items-center gap-2">
-                {Icons.calendar("h-4 w-4")}
-                <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
-              </div>
-              <div className="flex items-center gap-2">
                 {Icons.clock("h-4 w-4")}
                 <span>{post.readMinutes} min read</span>
               </div>
@@ -567,8 +563,6 @@ export default async function BlogPostPage({ params }: { params: Params }) {
                       </div>
                       <div className="flex flex-1 flex-col gap-3 p-6">
                         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray-500">
-                          <time dateTime={p.publishedAt}>{formatDate(p.publishedAt)}</time>
-                          <span aria-hidden>·</span>
                           <span>{p.readMinutes} min</span>
                         </div>
                         <h3 className="font-[family-name:var(--font-raleway)] text-lg font-bold leading-tight text-gray-900 group-hover:text-[#5a6a30]">

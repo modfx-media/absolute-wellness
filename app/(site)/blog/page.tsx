@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import PageHero from "@/components/PageHero";
 import Reveal from "@/components/home/Reveal";
 import { Icons, SectionPill } from "@/components/home/ui";
-import { type BlogPost, formatDate } from "@/lib/blog";
+import { type BlogPost } from "@/lib/blog";
 import { BLOG_IS_PUBLIC } from "@/lib/blog-visibility";
 import { coverAbsoluteUrl, getPublishedSitePosts } from "@/lib/ranked/to-site-post";
 import { buildPageGraph, SITE_URL } from "@/lib/site-schema";
@@ -210,10 +210,6 @@ export default async function BlogIndexPage({
 
                 <div className="flex flex-col justify-center gap-5 p-8 sm:p-12">
                   <div className="flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-[0.14em] text-gray-500">
-                    <time dateTime={featured.publishedAt}>
-                      {formatDate(featured.publishedAt)}
-                    </time>
-                    <span aria-hidden>·</span>
                     <span className="inline-flex items-center gap-1.5">
                       {Icons.clock("h-3.5 w-3.5")}
                       {featured.readMinutes} min read
@@ -285,10 +281,6 @@ export default async function BlogIndexPage({
 
                       <div className="flex flex-1 flex-col gap-4 p-6">
                         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray-500">
-                          <time dateTime={p.publishedAt}>
-                            {formatDate(p.publishedAt)}
-                          </time>
-                          <span aria-hidden>·</span>
                           <span>{p.readMinutes} min read</span>
                         </div>
                         <h3 className="font-[family-name:var(--font-raleway)] text-xl font-bold leading-tight text-gray-900 group-hover:text-[#5a6a30]">
