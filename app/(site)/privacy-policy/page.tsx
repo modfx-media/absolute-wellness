@@ -394,6 +394,29 @@ export default function PrivacyPolicyPage() {
                 apply to all information we have about you. The new notice will
                 be available upon request, in our office, and on our website.
               </p>
+
+              <h3>Microsoft Clarity</h3>
+              <p>
+                We partner with Microsoft Clarity and Microsoft Advertising to
+                capture how you use and interact with our website through
+                behavioral metrics, heatmaps, and session replay to improve and
+                market our products and services. Website usage data is captured
+                using first and third-party cookies and other tracking
+                technologies to determine the popularity of products and
+                services and online activity. Additionally, we use this
+                information for site optimization, fraud and security purposes,
+                and advertising. For more information about how Microsoft
+                collects and uses your data, visit the{" "}
+                <a
+                  href="https://privacy.microsoft.com/en-US/privacystatement"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#7E9146] underline underline-offset-2 hover:text-[#5a6a30]"
+                >
+                  Microsoft Privacy Statement
+                </a>
+                .
+              </p>
             </ConditionProse>
           </Reveal>
         </div>
