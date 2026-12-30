@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 import { CITIES, SERVICES } from "@/lib/areas";
 import { BLOG_IS_PUBLIC } from "@/lib/blog-visibility";
 import { getPublishedSitePosts } from "@/lib/ranked/to-site-post";

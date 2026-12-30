@@ -1,7 +1,9 @@
 import type { BlogPost } from "@/lib/blog";
 import { DEFAULT_COVER, DEFAULT_COVER_ALT } from "@/lib/ranked/config";
 import config from "@payload-config";
-import { getPayload, type Where } from "payload";
+import { unstable_cache } from "next/cache";
+import { getPayload } from "payload";
+import { CMS_REVALIDATE_SECONDS, CMS_TAG, cmsCollectionTag } from "./cache";
 import { blockPlainText, lexicalToBlocks } from "./lexical-to-blocks";
 import { withCMS } from "./with-cms";
 
@@ -89,28 +91,28 @@ export function payloadPostToBlogPost(doc: PostDoc, opts?: { allowFuture?: boole
   };
 }
 
-async function findPayloadPosts(where?: Where, draft = false): Promise<PostDoc[]> {
+async function loadPublishedPostDocs(): Promise<PostDoc[]> {
   const payload = await getPayload({ config });
   const result = await payload.find({
     collection: "posts",
     depth: 2,
-    draft,
+    draft: false,
     limit: 200,
-    overrideAccess: true,
+    overrideAccess: false,
     pagination: false,
-    where,
+    where: { _status: { equals: "published" } },
   });
   return result.docs as PostDoc[];
 }
 
+const cachedPublishedPostDocs = unstable_cache(loadPublishedPostDocs, ["cms-posts-published"], {
+  tags: [CMS_TAG, cmsCollectionTag("posts")],
+  revalidate: CMS_REVALIDATE_SECONDS,
+});
+
 export async function getPublishedPayloadPosts(): Promise<BlogPost[]> {
   return withCMS(async () => {
-    const docs = await findPayloadPosts({
-      and: [
-        { _status: { equals: "published" } },
-        { datePublished: { less_than_equal: new Date().toISOString() } },
-      ],
-    });
+    const docs = await cachedPublishedPostDocs();
     return docs.flatMap((doc) => {
       const post = payloadPostToBlogPost(doc);
       return post ? [post] : [];
@@ -118,10 +120,23 @@ export async function getPublishedPayloadPosts(): Promise<BlogPost[]> {
   }, []);
 }
 
+async function findDraftPostDocs(slug: string): Promise<PostDoc[]> {
+  const payload = await getPayload({ config });
+  const result = await payload.find({
+    collection: "posts",
+    depth: 2,
+    draft: true,
+    limit: 1,
+    overrideAccess: true,
+    where: { slug: { equals: slug } },
+  });
+  return result.docs as PostDoc[];
+}
+
+/** Uncached. Only the draft preview route reads this. */
 export async function getPayloadDraftPost(slug: string): Promise<BlogPost | null> {
   return withCMS(async () => {
-    const docs = await findPayloadPosts({ slug: { equals: slug } }, true);
-    const post = docs[0] ? payloadPostToBlogPost(docs[0], { allowFuture: true }) : null;
-    return post;
+    const [doc] = await findDraftPostDocs(slug);
+    return doc ? payloadPostToBlogPost(doc, { allowFuture: true }) : null;
   }, null);
 }
