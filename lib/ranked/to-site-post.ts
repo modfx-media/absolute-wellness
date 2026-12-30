@@ -1,9 +1,11 @@
-import { getPayloadDraftPost, getPublishedPayloadPosts } from '@/lib/cms/posts'
+import { getPayloadDraftPost, readPublishedPayloadPosts } from '@/lib/cms/posts'
+import { serveUncachedFallback } from '@/lib/cms/keep-last-good'
 import {
   getPost,
   type BlogBlock,
   type BlogPost,
 } from '@/lib/blog'
+import { getLocalBlogPosts } from '@/lib/ranked/local-posts'
 import { getPublishedBlogPost, getPublishedBlogPosts } from '@/lib/ranked/posts'
 import type { BlogPostData } from '@/lib/ranked/types'
 
@@ -80,14 +82,32 @@ function mergeBySlug(fallback: BlogPost[], cms: BlogPost[]): BlogPost[] {
   return [...bySlug.values()].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
 }
 
-export async function getPublishedSitePosts(): Promise<BlogPost[]> {
+function localSitePosts(): BlogPost[] {
+  return mergeBySlug(getPublishedBlogPostsFallback(), [])
+}
+
+function getPublishedBlogPostsFallback(): BlogPost[] {
+  return getLocalBlogPosts().map(toSiteBlogPost)
+}
+
+/** Throws when Ranked or Payload reads fail. Sitemap and slug lookups use this. */
+export async function readPublishedSitePosts(): Promise<BlogPost[]> {
   const posts = await getPublishedBlogPosts()
   const fallback = posts.map(toSiteBlogPost)
-  const cms = await getPublishedPayloadPosts()
+  const cms = await readPublishedPayloadPosts()
   return mergeBySlug(fallback, cms)
 }
 
-export async function getPublishedSitePost(
+export async function getPublishedSitePosts(): Promise<BlogPost[]> {
+  try {
+    return await readPublishedSitePosts()
+  } catch (error) {
+    console.error('[blog] published posts unavailable, using local fallback', error)
+    return serveUncachedFallback(localSitePosts())
+  }
+}
+
+export async function readPublishedSitePost(
   slug: string,
   opts?: { draft?: boolean },
 ): Promise<BlogPost | undefined> {
@@ -95,7 +115,7 @@ export async function getPublishedSitePost(
     const draftPost = await getPayloadDraftPost(slug)
     if (draftPost) return draftPost
   }
-  const posts = await getPublishedSitePosts()
+  const posts = await readPublishedSitePosts()
   if (posts.some((post) => post.slug === slug)) {
     return posts.find((post) => post.slug === slug)
   }
@@ -103,6 +123,20 @@ export async function getPublishedSitePost(
   if (!ranked) return undefined
   const post = toSiteBlogPost(ranked)
   return isFutureDated(post.publishedAt) ? undefined : post
+}
+
+export async function getPublishedSitePost(
+  slug: string,
+  opts?: { draft?: boolean },
+): Promise<BlogPost | undefined> {
+  try {
+    return await readPublishedSitePost(slug, opts)
+  } catch (error) {
+    console.error(`[blog] post ${slug} unavailable, using local fallback`, error)
+    const local = getPost(slug)
+    const fallback = local && !isFutureDated(local.publishedAt) ? local : undefined
+    return serveUncachedFallback(fallback)
+  }
 }
 
 export function coverAbsoluteUrl(cover: string, site: string): string {

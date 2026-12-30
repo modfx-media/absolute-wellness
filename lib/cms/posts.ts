@@ -5,7 +5,7 @@ import { unstable_cache } from "next/cache";
 import { getPayload } from "payload";
 import { CMS_REVALIDATE_SECONDS, CMS_TAG, cmsCollectionTag } from "./cache";
 import { blockPlainText, lexicalToBlocks } from "./lexical-to-blocks";
-import { withCMS } from "./with-cms";
+import { readCMS, withCMS } from "./with-cms";
 
 type SeoFields = {
   metaTitle?: string | null;
@@ -110,14 +110,20 @@ const cachedPublishedPostDocs = unstable_cache(loadPublishedPostDocs, ["cms-post
   revalidate: CMS_REVALIDATE_SECONDS,
 });
 
+function mapPublishedPosts(docs: PostDoc[]): BlogPost[] {
+  return docs.flatMap((doc) => {
+    const post = payloadPostToBlogPost(doc);
+    return post ? [post] : [];
+  });
+}
+
+/** Throws when the database read fails. Sitemap and slug lookups use this. */
+export async function readPublishedPayloadPosts(): Promise<BlogPost[]> {
+  return readCMS(async () => mapPublishedPosts(await cachedPublishedPostDocs()));
+}
+
 export async function getPublishedPayloadPosts(): Promise<BlogPost[]> {
-  return withCMS(async () => {
-    const docs = await cachedPublishedPostDocs();
-    return docs.flatMap((doc) => {
-      const post = payloadPostToBlogPost(doc);
-      return post ? [post] : [];
-    });
-  }, []);
+  return withCMS(async () => mapPublishedPosts(await cachedPublishedPostDocs()), []);
 }
 
 async function findDraftPostDocs(slug: string): Promise<PostDoc[]> {
