@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 import { CITIES, SERVICES } from "@/lib/areas";
 import { BLOG_IS_PUBLIC } from "@/lib/blog-visibility";
-import { getPublishedSitePosts } from "@/lib/ranked/to-site-post";
+import { getLocalBlogPosts } from "@/lib/ranked/local-posts";
+import { readPublishedSitePosts, toSiteBlogPost } from "@/lib/ranked/to-site-post";
+import type { BlogPost } from "@/lib/blog";
 
 const ROUTES = [
   "/",
@@ -53,14 +55,31 @@ const PRIMARY_PAGES = new Set([
   "/medical-weight-loss/",
 ]);
 
+function localSitemapPosts(): BlogPost[] {
+  return getLocalBlogPosts()
+    .map(toSiteBlogPost)
+    .filter((post) => !post.noIndex && !post.excludeFromSitemap);
+}
+
+async function publishedSitemapPosts(): Promise<BlogPost[]> {
+  if (!BLOG_IS_PUBLIC) return [];
+  try {
+    return (await readPublishedSitePosts()).filter(
+      (post) => !post.noIndex && !post.excludeFromSitemap,
+    );
+  } catch (error) {
+    if (process.env.NEXT_PHASE === "phase-production-build") {
+      console.error("[sitemap] CMS unavailable during build, using local posts", error);
+      return localSitemapPosts();
+    }
+    throw error;
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = "https://awceugene.com";
   const now = new Date();
-  const publishedPosts = BLOG_IS_PUBLIC
-    ? (await getPublishedSitePosts().catch(() => [])).filter(
-        (post) => !post.noIndex && !post.excludeFromSitemap,
-      )
-    : [];
+  const publishedPosts = await publishedSitemapPosts();
 
   const core = [
     ...ROUTES,

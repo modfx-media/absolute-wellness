@@ -1,4 +1,5 @@
 import type { CollectionConfig, FieldHook } from "payload";
+import { blogPostPaths, cmsCollectionHooks } from "../lib/cms/revalidate";
 
 const emptySlugToNull: FieldHook = ({ value }) => {
   if (typeof value !== "string") return null;
@@ -8,6 +9,10 @@ const emptySlugToNull: FieldHook = ({ value }) => {
 
 export const Posts: CollectionConfig = {
   slug: "posts",
+  access: {
+    read: ({ req }) => (req.user ? true : { _status: { equals: "published" } }),
+  },
+  hooks: cmsCollectionHooks("posts", blogPostPaths),
   admin: {
     useAsTitle: "title",
     defaultColumns: ["title", "slug", "datePublished", "_status"],
