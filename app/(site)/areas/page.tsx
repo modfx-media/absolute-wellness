@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PageHero from "@/components/PageHero";
 import Reveal from "@/components/home/Reveal";
-import { CITIES, SERVICES, REGIONS, ORIGIN } from "@/lib/areas";
+import { CITIES, SERVICES, REGIONS, ORIGIN, getServiceDetailsHref } from "@/lib/areas";
 import { buildPageGraph } from "@/lib/site-schema";
 
 const BRAND = "#7E9146";
@@ -182,7 +182,7 @@ export default function AreasIndexPage() {
                       {c.name}
                     </Link>
                   ))}
-                  <Link href={`/${s.slug}/`} className="rounded-full bg-gray-900 px-3 py-1 text-[11px] font-bold text-white hover:bg-[#5a6a30]">
+                  <Link href={getServiceDetailsHref(s.slug)} className="rounded-full bg-gray-900 px-3 py-1 text-[11px] font-bold text-white hover:bg-[#5a6a30]">
                     Details →
                   </Link>
                 </div>

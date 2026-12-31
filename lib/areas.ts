@@ -550,6 +550,19 @@ export function getService(slug: string): Service | undefined {
   return SERVICES.find((s) => s.slug === slug);
 }
 
+// Canonical clinic pages for Areas "Details" links. A few programmatic
+// service slugs have no dedicated route, so they point at the closest live page.
+const SERVICE_DETAILS_HREFS: Record<string, string> = {
+  "semaglutide-weight-loss": "/medical-weight-loss/",
+  "peripheral-neuropathy": "/neuropathy/",
+  "diabetic-neuropathy": "/neuropathy/",
+  "regenerative-medicine": "/services/",
+};
+
+export function getServiceDetailsHref(slug: string): string {
+  return SERVICE_DETAILS_HREFS[slug] ?? `/${slug}/`;
+}
+
 export function getRelatedServices(service: Service): Service[] {
   return service.related
     .map((slug) => SERVICES.find((s) => s.slug === slug))
